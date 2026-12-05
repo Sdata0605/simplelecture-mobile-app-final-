@@ -61,10 +61,6 @@ export default function OnboardingScreen() {
     }
   };
 
-  const handleSkip = () => {
-    navigateToLogin();
-  };
-
   const renderSlide = ({ item }: { item: typeof slides[0] }) => (
     <View style={styles.slide}>
       <View style={styles.imageContainer}>
@@ -116,15 +112,10 @@ export default function OnboardingScreen() {
             >
               <Text style={styles.signupButtonText}>Sign up</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleSkip} style={styles.skipLoginButton}>
-              <Text style={styles.skipLoginText}>Skip login</Text>
-            </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.navigation}>
-            <TouchableOpacity onPress={handleSkip} style={styles.navButton}>
-              <Text style={styles.skipText}>Skip</Text>
-            </TouchableOpacity>
+            <View style={styles.navButton} />
 
             <View style={styles.dots}>
               {slides.map((_, index) => (
@@ -258,13 +249,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.md,
     fontWeight: '600',
   },
-  skipLoginButton: {
-    paddingVertical: spacing.sm,
-  },
-  skipLoginText: {
-    color: colors.textMuted,
-    fontSize: fontSize.xs,
-  },
   navigation: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -274,11 +258,6 @@ const styles = StyleSheet.create({
   navButton: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-  },
-  skipText: {
-    color: colors.textMuted,
-    fontSize: fontSize.sm,
-    fontWeight: '500',
   },
   nextText: {
     color: colors.primary,

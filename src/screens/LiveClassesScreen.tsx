@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   View,
   Text,
@@ -73,6 +74,7 @@ const formatDateShort = (date: Date): string => {
 };
 
 export default function LiveClassesScreen() {
+  useSecureScreen();
   const navigation = useNavigation<NavigationProp>();
   const { openSidebar } = useSidebar();
   const { user } = useAuth();

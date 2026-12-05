@@ -102,80 +102,96 @@ export function AITeacherShowcase({ onPress }: Props) {
   }, []);
 
   return (
-    <View style={styles.card}>
-      <LinearGradient colors={['#0b2a25', '#050d0c']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-      <View pointerEvents="none" style={styles.glow} />
+    <View style={styles.glowShell}>
+      <LinearGradient
+        colors={['#7ce0c3', 'rgba(94,234,212,0.25)', '#f5c66a']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.frame}
+      >
+        <View style={styles.card}>
+          <LinearGradient colors={['#0d3a31', '#071a17', '#050d0c']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          <View pointerEvents="none" style={styles.glow} />
+          <View pointerEvents="none" style={styles.glowGold} />
 
-      <View style={styles.topRow}>
-        <View style={styles.badge}>
-          <Ionicons name="sparkles" size={12} color={ask.gold} />
-          <Text style={styles.badgeText}>{PROMO_BADGE}</Text>
-        </View>
-      </View>
-
-      <Text style={styles.title}>{PROMO_TITLE}</Text>
-      <Text style={styles.subtitle}>{PROMO_SUBTITLE}</Text>
-
-      <View style={styles.stage}>
-        <View style={styles.asked}>
-          <View style={styles.askedHead}>
-            <Ionicons name="mic" size={12} color={ask.mint} />
-            <Text style={styles.askedLabel}>YOU ASKED · {demo.subject.toUpperCase()}</Text>
+          <View style={styles.topRow}>
+            <View style={styles.badge}>
+              <Ionicons name="sparkles" size={12} color={ask.gold} />
+              <Text style={styles.badgeText}>{PROMO_BADGE}</Text>
+            </View>
+            <View style={styles.aiMark}>
+              <Ionicons name="hardware-chip" size={14} color={ask.onMint} />
+            </View>
           </View>
-          <Text style={styles.askedText}>“{demo.ask}”</Text>
-        </View>
 
-        <View style={styles.teacher}>
-          <View style={styles.orbBox}>
-            <VoiceOrb mode={ORB_MODE[phase]} getLevel={getLevel} size={ORB_SIZE} />
+          <Text style={styles.title}>{PROMO_TITLE}</Text>
+          <Text style={styles.subtitle}>{PROMO_SUBTITLE}</Text>
+
+          <View style={styles.stage}>
+            <View style={styles.asked}>
+              <View style={styles.askedHead}>
+                <Ionicons name="mic" size={12} color={ask.mint} />
+                <Text style={styles.askedLabel}>YOU ASKED · {demo.subject.toUpperCase()}</Text>
+              </View>
+              <Text style={styles.askedText}>“{demo.ask}”</Text>
+            </View>
+
+            <View style={styles.teacher}>
+              <View style={styles.orbBox}>
+                <VoiceOrb mode={ORB_MODE[phase]} getLevel={getLevel} size={ORB_SIZE} />
+              </View>
+              <View style={styles.steps}>
+                {state.shown === 0 && <Text style={styles.listening}>Listening…</Text>}
+                {demo.steps.slice(0, state.shown).map((step, i) => (
+                  <Reveal key={`${demo.id}-${i}`} instant={reduceMotion}>
+                    <StepLine step={step} />
+                  </Reveal>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.subjects}>
+              {PROMO_DEMOS.map((d, i) => {
+                const active = i === state.demo;
+                return (
+                  <Pressable
+                    key={d.id}
+                    onPress={() => choose(i)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`Sample lesson: ${d.subject}`}
+                    style={[styles.subject, active && styles.subjectActive]}
+                  >
+                    <Text style={[styles.subjectText, active && styles.subjectTextActive]}>{d.subject}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-          <View style={styles.steps}>
-            {state.shown === 0 && <Text style={styles.listening}>Listening…</Text>}
-            {demo.steps.slice(0, state.shown).map((step, i) => (
-              <Reveal key={`${demo.id}-${i}`} instant={reduceMotion}>
-                <StepLine step={step} />
-              </Reveal>
+
+          <View style={styles.grid}>
+            {PROMO_FEATURES.map((feature, i) => (
+              <View key={feature.id} style={[styles.tile, i === PROMO_FEATURES.length - 1 && styles.tileLast]}>
+                <View style={styles.tileIcon}>
+                  <Ionicons name={ICONS[feature.icon]} size={16} color={ask.onMint} />
+                </View>
+                <View style={styles.tileText}>
+                  <Text style={styles.tileTitle}>{feature.title}</Text>
+                  <Text style={styles.tileBody}>{feature.body}</Text>
+                </View>
+                <Ionicons name="checkmark-circle" size={16} color={ask.mint} />
+              </View>
             ))}
           </View>
+
+          <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={PROMO_CTA} style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9 }]}>
+            <LinearGradient colors={['#7ce0c3', '#5eead4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+            <Text style={styles.ctaText}>{PROMO_CTA}</Text>
+            <Ionicons name="arrow-forward" size={16} color={ask.onMint} />
+          </Pressable>
+          <Text style={styles.footnote}>{PROMO_FOOTNOTE}</Text>
         </View>
-
-        <View style={styles.subjects}>
-          {PROMO_DEMOS.map((d, i) => {
-            const active = i === state.demo;
-            return (
-              <Pressable
-                key={d.id}
-                onPress={() => choose(i)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`Sample lesson: ${d.subject}`}
-                style={[styles.subject, active && styles.subjectActive]}
-              >
-                <Text style={[styles.subjectText, active && styles.subjectTextActive]}>{d.subject}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <View style={styles.grid}>
-        {PROMO_FEATURES.map((feature) => (
-          <View key={feature.id} style={styles.tile}>
-            <View style={styles.tileIcon}>
-              <Ionicons name={ICONS[feature.icon]} size={15} color={ask.mint} />
-            </View>
-            <Text style={styles.tileTitle}>{feature.title}</Text>
-            <Text style={styles.tileBody}>{feature.body}</Text>
-          </View>
-        ))}
-      </View>
-
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={PROMO_CTA} style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9 }]}>
-        <LinearGradient colors={['#7ce0c3', '#5eead4']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-        <Text style={styles.ctaText}>{PROMO_CTA}</Text>
-        <Ionicons name="arrow-forward" size={16} color={ask.onMint} />
-      </Pressable>
-      <Text style={styles.footnote}>{PROMO_FOOTNOTE}</Text>
+      </LinearGradient>
     </View>
   );
 }
@@ -183,26 +199,56 @@ export function AITeacherShowcase({ onPress }: Props) {
 export default AITeacherShowcase;
 
 const styles = StyleSheet.create({
-  card: {
+  // Mint glow around the whole section; the background lets Android draw the elevation shadow.
+  glowShell: {
     marginHorizontal: 16,
-    marginVertical: 10,
-    padding: 16,
-    borderRadius: 26,
+    marginTop: 12,
+    marginBottom: 16,
+    borderRadius: 28,
+    backgroundColor: ask.bg,
+    shadowColor: ask.mint,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    elevation: 12,
+  },
+  // 1.5 px mint-to-gold gradient border.
+  frame: { borderRadius: 28, padding: 1.5 },
+  card: {
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 16,
+    borderRadius: 26.5,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: ask.lineStrong,
     backgroundColor: ask.bg,
   },
   glow: {
     position: 'absolute',
-    top: -70,
-    right: -60,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(124, 224, 195, 0.1)',
+    top: -90,
+    right: -70,
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(124, 224, 195, 0.18)',
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  glowGold: {
+    position: 'absolute',
+    bottom: -80,
+    left: -60,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(245, 198, 106, 0.09)',
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  aiMark: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: ask.mint,
+  },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,31 +289,39 @@ const styles = StyleSheet.create({
   subjectText: { color: ask.muted, fontSize: 11, fontWeight: '700' },
   subjectTextActive: { color: ask.mint },
 
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  tile: {
-    flexGrow: 1,
-    flexBasis: '46%',
-    padding: 11,
-    borderRadius: 16,
+  // Feature list: one row per feature, separated by hairlines, inside a single panel.
+  grid: {
+    marginTop: 14,
+    paddingHorizontal: 12,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: ask.line,
-    backgroundColor: ask.panel,
+    backgroundColor: ask.panelStrong,
   },
+  tile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: ask.lineStrong,
+  },
+  tileLast: { borderBottomWidth: 0 },
   tileIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ask.mintSoft,
-    marginBottom: 7,
+    backgroundColor: ask.mint,
   },
-  tileTitle: { color: ask.ink, fontSize: 13, fontWeight: '800', marginBottom: 2 },
-  tileBody: { color: ask.muted, fontSize: 11, lineHeight: 15 },
+  tileText: { flex: 1, minWidth: 0 },
+  tileTitle: { color: ask.ink, fontSize: 13.5, fontWeight: '800', marginBottom: 2 },
+  tileBody: { color: ask.muted, fontSize: 11.5, lineHeight: 16 },
 
   cta: {
-    marginTop: 14,
-    height: 48,
+    marginTop: 16,
+    height: 50,
     borderRadius: 16,
     overflow: 'hidden',
     flexDirection: 'row',

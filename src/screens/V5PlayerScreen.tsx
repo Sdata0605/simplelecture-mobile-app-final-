@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   View,
   Text,
@@ -80,6 +81,7 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
  * simply no longer navigated to.
  */
 export default function V5PlayerScreen() {
+  useSecureScreen();
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProp<RootStackParamList, 'V5Player'>>();
   const { jobId, title, subtitle, topicId, chapterId, subjectId, initialLanguage } = route.params;

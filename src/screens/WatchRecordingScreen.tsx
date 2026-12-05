@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   View,
   Text,
@@ -29,6 +30,7 @@ const getScreenDimensions = () => {
 };
 
 export default function WatchRecordingScreen() {
+  useSecureScreen();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteProps>();
   const { recordingId } = route.params;

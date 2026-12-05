@@ -161,6 +161,10 @@ export interface ExploreCourse {
   detailed_description: string | null;
   price_inr: number | null;
   original_price_inr: number | null;
+  /** Exam-season offer (see src/lib/offers.ts). */
+  offer_active?: boolean | null;
+  offer_content?: unknown;
+  batch_info?: unknown;
   duration_months: number | null;
   student_count: number | null;
   rating: number | null;
@@ -3367,7 +3371,7 @@ class SupabaseService {
     try {
       if (categoryIds.length === 0) {
         const response = await fetch(
-          `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&is_active=eq.true&order=student_count.desc.nullslast&limit=${limit}&offset=${(page - 1) * limit}`,
+          `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,offer_active,offer_content,batch_info,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&is_active=eq.true&order=student_count.desc.nullslast&limit=${limit}&offset=${(page - 1) * limit}`,
           {
             method: 'GET',
             headers: this.headers,
@@ -3385,7 +3389,7 @@ class SupabaseService {
 
       const categoryIdsStr = categoryIds.map(id => `"${id}"`).join(',');
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/course_categories?select=courses:course_id(id,name,slug,short_description,detailed_description,price_inr,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,created_at,course_thumbnails(storage_url))&category_id=in.(${categoryIdsStr})`,
+        `${SUPABASE_URL}/rest/v1/course_categories?select=courses:course_id(id,name,slug,short_description,detailed_description,price_inr,offer_active,offer_content,batch_info,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,created_at,course_thumbnails(storage_url))&category_id=in.(${categoryIdsStr})`,
         {
           method: 'GET',
           headers: this.headers,
@@ -3423,7 +3427,7 @@ class SupabaseService {
         ? `category_id=eq.${ids[0]}`
         : `category_id=in.("${ids.join('","')}")`;
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/course_categories?select=courses:course_id(id,name,slug,student_count,rating,review_count,price_inr,is_active,course_thumbnails(storage_url))&${filter}`,
+        `${SUPABASE_URL}/rest/v1/course_categories?select=courses:course_id(id,name,slug,student_count,rating,review_count,price_inr,original_price_inr,offer_active,offer_content,batch_info,is_active,course_thumbnails(storage_url))&${filter}`,
         {
           method: 'GET',
           headers: this.headers,
@@ -3460,7 +3464,7 @@ class SupabaseService {
   async getFeaturedCourses(limit: number = 5): Promise<{ success: boolean; courses?: ExploreCourse[]; error?: string }> {
     try {
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&is_active=eq.true&order=student_count.desc.nullslast&limit=${limit}`,
+        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,offer_active,offer_content,batch_info,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&is_active=eq.true&order=student_count.desc.nullslast&limit=${limit}`,
         {
           method: 'GET',
           headers: this.headers,
@@ -3480,10 +3484,28 @@ class SupabaseService {
     }
   }
 
+  /** Courses whose exam offer is live right now (for the home banner). */
+  async getLiveOfferCourses(): Promise<{ success: boolean; courses?: ExploreCourse[]; error?: string }> {
+    try {
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,price_inr,original_price_inr,offer_active,offer_content,batch_info&offer_active=eq.true&is_active=eq.true&order=name.asc`,
+        { method: 'GET', headers: this.headers }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        return { success: false, error: data.message || 'Failed to fetch live offers' };
+      }
+      return { success: true, courses: data as ExploreCourse[] };
+    } catch (error) {
+      console.error('Error fetching live offers:', error);
+      return { success: false, error: 'Network error. Please try again.' };
+    }
+  }
+
   async getNewestCourses(limit: number = 5): Promise<{ success: boolean; courses?: ExploreCourse[]; error?: string }> {
     try {
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,created_at,course_thumbnails(storage_url)&is_active=eq.true&order=created_at.desc.nullslast&limit=${limit}`,
+        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,offer_active,offer_content,batch_info,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,created_at,course_thumbnails(storage_url)&is_active=eq.true&order=created_at.desc.nullslast&limit=${limit}`,
         {
           method: 'GET',
           headers: this.headers,
@@ -3506,7 +3528,7 @@ class SupabaseService {
   async getBestCourses(limit: number = 5): Promise<{ success: boolean; courses?: ExploreCourse[]; error?: string }> {
     try {
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&is_active=eq.true&rating=not.is.null&order=rating.desc.nullslast,review_count.desc.nullslast&limit=${limit}`,
+        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,offer_active,offer_content,batch_info,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&is_active=eq.true&rating=not.is.null&order=rating.desc.nullslast,review_count.desc.nullslast&limit=${limit}`,
         {
           method: 'GET',
           headers: this.headers,
@@ -3544,7 +3566,7 @@ class SupabaseService {
   async getCourseDetails(courseId: string): Promise<{ success: boolean; course?: ExploreCourse; error?: string }> {
     try {
       const courseResponse = await fetch(
-        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&id=eq.${courseId}`,
+        `${SUPABASE_URL}/rest/v1/courses?select=id,name,slug,short_description,detailed_description,price_inr,offer_active,offer_content,batch_info,original_price_inr,duration_months,student_count,rating,review_count,is_active,is_coming_soon,what_you_learn,course_includes,instructor_name,instructor_bio,instructor_avatar_url,category,course_thumbnails(storage_url)&id=eq.${courseId}`,
         {
           method: 'GET',
           headers: this.headers,

@@ -9,6 +9,9 @@ export interface CartItem {
   price: number;
   originalPrice?: number;
   thumbnail_url?: string | null;
+  /** Exam-season offer state, refreshed from the database when the cart opens. */
+  offer_active?: boolean | null;
+  offer_content?: unknown;
 }
 
 interface CartContextType {
@@ -17,6 +20,7 @@ interface CartContextType {
   removeFromCart: (itemId: string) => void;
   clearCart: () => void;
   isInCart: (itemId: string) => boolean;
+  refreshCartItems: (updates: Array<Partial<CartItem> & { id: string }>) => void;
   cartTotal: number;
   cartCount: number;
 }
@@ -67,6 +71,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const refreshCartItems = (updates: Array<Partial<CartItem> & { id: string }>) => {
+    if (updates.length === 0) return;
+    setCartItems(prev =>
+      prev.map(item => {
+        const u = updates.find(x => x.id === item.id);
+        return u ? { ...item, ...u } : item;
+      })
+    );
+  };
+
   const removeFromCart = (itemId: string) => {
     setCartItems(prev => prev.filter(item => item.id !== itemId));
   };
@@ -90,6 +104,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         removeFromCart,
         clearCart,
         isInCart,
+        refreshCartItems,
         cartTotal,
         cartCount,
       }}

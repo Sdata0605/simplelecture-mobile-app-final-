@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   StatusBar, Dimensions, Animated, Easing, Alert,
@@ -84,6 +85,7 @@ const spinnerStyles = StyleSheet.create({
 });
 
 export default function V3PlayerScreen() {
+  useSecureScreen();
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<NavProps>();
   const insets = useSafeAreaInsets();

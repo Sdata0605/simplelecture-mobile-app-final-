@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,10 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
+import { OfferBadge } from '../components/offers/OfferComponents';
+import { supabase } from '../services/supabase';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -19,11 +22,51 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import { useCart } from '../context/CartContext';
 import paymentService, { PromoCodeResult, CustomerInfo, calculateGST, GST_RATE } from '../services/payment';
 import { openRazorpayCheckout } from '../services/razorpayCheckout';
+import {
+  isIapPlatform,
+  fetchCoursePrices,
+  purchaseCourseWithIap,
+  restoreCoursePurchases,
+} from '../services/iapService';
 import { useAuth } from '../context/AuthContext';
 
 export default function CartScreen() {
+  // On iPhone and iPad, courses are sold with Apple In-App Purchase (Apple guideline 3.1.1).
+  const iap = isIapPlatform();
+  const [applePrices, setApplePrices] = useState<Record<string, string>>({});
+  const [isRestoring, setIsRestoring] = useState(false);
+
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { cartItems, removeFromCart, clearCart, cartTotal } = useCart();
+  const { cartItems, removeFromCart, clearCart, cartTotal, refreshCartItems } = useCart();
+
+  // Refresh saved cart prices and offer state from the database each time the cart opens,
+  // so an offer that ended (or started) is reflected before checkout.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      (async () => {
+        const ids = cartItems.map((c) => c.id);
+        if (ids.length === 0) return;
+        const results = await Promise.all(ids.map((id) => supabase.getCourseDetails(id)));
+        if (!active) return;
+        const updates = results
+          .filter((r) => r.success && r.course)
+          .map((r) => ({
+            id: r.course!.id,
+            name: r.course!.name,
+            price: r.course!.price_inr || 0,
+            originalPrice: r.course!.original_price_inr || undefined,
+            offer_active: r.course!.offer_active,
+            offer_content: r.course!.offer_content,
+          }));
+        refreshCartItems(updates);
+      })();
+      return () => {
+        active = false;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+  );
   const { user } = useAuth();
   
   const [promoCode, setPromoCode] = useState('');
@@ -43,8 +86,11 @@ export default function CartScreen() {
     ? paymentService.calculateDiscount(cartTotal, promoResult)
     : { discountAmount: 0, finalPrice: cartTotal };
 
-  const gstAmount = calculateGST(finalPrice);
-  const totalWithGST = finalPrice + gstAmount;
+  // Course prices (courses.price_inr) already include GST and the server charges
+  // that amount, so the total is NOT increased again. GST is shown as the part
+  // of the total that is tax.
+  const totalWithGST = finalPrice;
+  const gstAmount = finalPrice - Math.round(finalPrice / (1 + GST_RATE / 100));
 
   const formatPrice = (price: number) => {
     return `₹${price.toLocaleString('en-IN')}`;
@@ -68,6 +114,59 @@ export default function CartScreen() {
     setPromoResult(null);
   };
 
+  // Load the App Store's localized prices for the cart (iOS only).
+  useEffect(() => {
+    if (!iap || cartItems.length === 0) return;
+    let active = true;
+    fetchCoursePrices(cartItems.map((c) => c.id)).then((prices) => {
+      if (active) setApplePrices(prices);
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [iap, cartItems.length]);
+
+  // iOS: buy each course with Apple In-App Purchase, one after another.
+  const handleIapCheckout = async () => {
+    setIsCheckingOut(true);
+    const bought: string[] = [];
+    try {
+      for (const item of cartItems) {
+        const result = await purchaseCourseWithIap(item.id);
+        if (result.cancelled) break;
+        if (!result.success) {
+          Alert.alert('Purchase Failed', result.error || 'The purchase could not be completed.');
+          break;
+        }
+        bought.push(item.id);
+      }
+      if (bought.length > 0) {
+        clearCart();
+        Alert.alert(
+          'Purchase Successful',
+          'Your courses have been added to your account.',
+          [{ text: 'OK', onPress: () => navigation.navigate('MainTabs', { screen: 'Home' }) }]
+        );
+      }
+    } finally {
+      setIsCheckingOut(false);
+    }
+  };
+
+  const handleRestore = async () => {
+    setIsRestoring(true);
+    const result = await restoreCoursePurchases();
+    setIsRestoring(false);
+    if (result.error) {
+      Alert.alert('Restore Failed', result.error);
+    } else if (result.restored > 0) {
+      Alert.alert('Purchases Restored', `${result.restored} course(s) restored to your account.`);
+    } else {
+      Alert.alert('No Purchases Found', 'No course purchases were found for this Apple ID.');
+    }
+  };
+
   const handleCheckout = async () => {
     if (cartItems.length === 0) {
       Alert.alert('Empty Cart', 'Please add courses to your cart first.');
@@ -79,6 +178,11 @@ export default function CartScreen() {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Login', onPress: () => navigation.navigate('Login') },
       ]);
+      return;
+    }
+
+    if (iap) {
+      await handleIapCheckout();
       return;
     }
 
@@ -173,6 +277,15 @@ export default function CartScreen() {
               <Text style={styles.browseButtonText}>Browse Courses</Text>
             </LinearGradient>
           </TouchableOpacity>
+          {iap && (
+            <TouchableOpacity onPress={handleRestore} disabled={isRestoring} style={styles.restoreButton}>
+              {isRestoring ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Text style={styles.restoreButtonText}>Restore Purchases</Text>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -201,10 +314,13 @@ export default function CartScreen() {
               </View>
             )}
             <View style={styles.itemInfo}>
+              <OfferBadge course={item} style={{ marginBottom: 4 }} />
               <Text style={styles.itemTitle} numberOfLines={2}>{item.name}</Text>
               <View style={styles.priceRow}>
-                <Text style={styles.currentPrice}>{formatPrice(item.price)}</Text>
-                {item.originalPrice && item.originalPrice > item.price && (
+                <Text style={styles.currentPrice}>
+                  {iap && applePrices[item.id] ? applePrices[item.id] : formatPrice(item.price)}
+                </Text>
+                {!iap && item.originalPrice && item.originalPrice > item.price && (
                   <Text style={styles.originalPrice}>{formatPrice(item.originalPrice)}</Text>
                 )}
               </View>
@@ -218,6 +334,7 @@ export default function CartScreen() {
           </View>
         ))}
 
+        {!iap && (
         <View style={styles.promoSection}>
           <Text style={styles.sectionTitle}>Promo Code</Text>
           <View style={styles.promoInputRow}>
@@ -255,7 +372,9 @@ export default function CartScreen() {
             </View>
           )}
         </View>
+        )}
 
+        {!iap && (
         <View style={styles.customerSection}>
           <Text style={styles.sectionTitle}>Your Details</Text>
           <TextInput
@@ -299,7 +418,9 @@ export default function CartScreen() {
             />
           </View>
         </View>
+        )}
 
+        {!iap && (
         <View style={styles.summarySection}>
           <Text style={styles.sectionTitle}>Order Summary</Text>
           <View style={styles.summaryCard}>
@@ -320,7 +441,7 @@ export default function CartScreen() {
               </View>
             )}
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>GST ({GST_RATE}%)</Text>
+              <Text style={styles.summaryLabel}>GST ({GST_RATE}%) included</Text>
               <Text style={styles.summaryValue}>{formatPrice(gstAmount)}</Text>
             </View>
             <View style={styles.divider} />
@@ -330,15 +451,26 @@ export default function CartScreen() {
             </View>
           </View>
         </View>
+        )}
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
 
       <View style={styles.footer}>
-        <View style={styles.footerPrice}>
-          <Text style={styles.footerPriceLabel}>Total (incl. GST)</Text>
-          <Text style={styles.footerPriceValue}>{formatPrice(totalWithGST)}</Text>
-        </View>
+        {iap ? (
+          <TouchableOpacity onPress={handleRestore} disabled={isRestoring} style={styles.restoreButton}>
+            {isRestoring ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Text style={styles.restoreButtonText}>Restore Purchases</Text>
+            )}
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.footerPrice}>
+            <Text style={styles.footerPriceLabel}>Total (incl. GST)</Text>
+            <Text style={styles.footerPriceValue}>{formatPrice(totalWithGST)}</Text>
+          </View>
+        )}
         <TouchableOpacity 
           onPress={handleCheckout} 
           style={styles.checkoutButtonContainer}
@@ -654,6 +786,16 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xl,
     fontWeight: '800',
     color: colors.primary,
+  },
+  restoreButton: {
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  restoreButtonText: {
+    color: colors.primary,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
   },
   checkoutButtonContainer: {
     flex: 1,

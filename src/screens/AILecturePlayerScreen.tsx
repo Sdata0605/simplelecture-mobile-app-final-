@@ -29,6 +29,7 @@ import { RootStackParamList } from '../navigation/AppNavigator';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { extractJobIdFromUrl, getMediaUrl, getCdnMediaUrl, getAvatarVideoPath } from '../utils/mediaResolver';
 import { usePrefetchVideos } from '../hooks/usePrefetchVideos';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import { useVideoCompletionTracker } from '../hooks/useVideoCompletionTracker';
 import { getVideoUri, getVideoUriAsync, downloadVideo, downloadVideoBatch, isVideoCached, isVideoCachedAsync, registerCachedUri, clearCorruptCache } from '../services/videoCacheService';
 import type { VideoDownloadResult } from '../services/videoCacheService';
@@ -280,6 +281,7 @@ export interface AILecturePlayerHandle {
 }
 
 const AILecturePlayerScreen = forwardRef<AILecturePlayerHandle, AILecturePlayerProps>((props, ref) => {
+  useSecureScreen();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<AILecturePlayerScreenRouteProp>();
   const insets = useSafeAreaInsets();

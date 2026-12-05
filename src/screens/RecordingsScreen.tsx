@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   View,
   Text,
@@ -26,6 +27,7 @@ interface GroupedRecordings {
 }
 
 export default function RecordingsScreen() {
+  useSecureScreen();
   const navigation = useNavigation<NavigationProp>();
   const [recordings, setRecordings] = useState<ClassRecording[]>([]);
   const [watchProgress, setWatchProgress] = useState<{ [key: string]: VideoWatchProgress }>({});

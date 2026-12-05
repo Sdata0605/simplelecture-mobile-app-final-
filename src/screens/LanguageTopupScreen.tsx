@@ -16,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { supabase } from '../services/supabase';
 import { openRazorpayCheckout } from '../services/razorpayCheckout';
+import { isIapPlatform } from '../services/iapService';
 import { calculateGST, GST_RATE } from '../services/payment';
 import { colors, spacing, fontSize, borderRadius } from '../constants/theme';
 
@@ -402,7 +403,13 @@ export default function LanguageTopupScreen() {
       </ScrollView>
 
       {/* Fixed Purchase Button */}
-      {selectedLanguages.length > 0 && (
+      {/* Language add-ons are Razorpay-only; not sold in the iOS app (Apple guideline 3.1.1). */}
+      {selectedLanguages.length > 0 && isIapPlatform() && (
+        <View style={styles.purchaseContainer}>
+          <Text style={styles.gstLabel}>Language add-ons are not available in the iOS app yet.</Text>
+        </View>
+      )}
+      {selectedLanguages.length > 0 && !isIapPlatform() && (
         <View style={styles.purchaseContainer}>
           <View style={styles.pricingSummary}>
             <View style={{ flex: 1 }}>

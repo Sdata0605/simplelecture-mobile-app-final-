@@ -15,6 +15,13 @@ export const colors = {
   successBg: '#D1FAE5',
   errorBg: '#FEE2E2',
   warningBg: '#FEF3C7',
+  /** Exam-season offer palette (matches the web offer UI). */
+  offer: '#F59E0B',
+  offerLight: '#FBBF24',
+  offerDark: '#D97706',
+  offerInk: '#3B1F04',
+  offerGreenDeep: '#062B1E',
+  offerGreen: '#145A3A',
   info: '#2563EB',
   infoBg: '#DBEAFE',
   white: '#FFFFFF',

@@ -17,6 +17,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, fontSize, borderRadius, fontFamily } from '../constants/theme';
 import { useSidebar } from '../context/SidebarContext';
 import HeaderMenuButton from '../components/HeaderMenuButton';
+import { OfferBadge, OfferPriceBlock } from '../components/offers/OfferComponents';
+import { isOfferLive } from '../lib/offers';
 import { supabase, Category, ExploreCourse } from '../services/supabase';
 import { RootStackParamList } from '../navigation/AppNavigator';
 
@@ -285,14 +287,16 @@ export default function CoursesScreen() {
                             )}
                           </View>
                         )}
-                        {course.price_inr !== null && (
+                        {isOfferLive(course) ? (
+                          <OfferPriceBlock course={course} price={course.price_inr} originalPrice={course.original_price_inr} size="sm" />
+                        ) : course.price_inr !== null && (
                           <Text style={styles.horizontalPrice}>{formatPrice(course.price_inr)}</Text>
                         )}
                         {course.is_coming_soon ? (
                           <View style={styles.comingSoonBadge}>
                             <Text style={styles.comingSoonText}>Coming Soon</Text>
                           </View>
-                        ) : (!!course.rating && course.rating >= 4.5 && (
+                        ) : (!isOfferLive(course) && !!course.rating && course.rating >= 4.5 && (
                           <View style={styles.bestsellerBadge}>
                             <Text style={styles.bestsellerText}>Bestseller</Text>
                           </View>
@@ -484,6 +488,11 @@ export default function CoursesScreen() {
                         <Text style={styles.discountText}>{discount}% OFF</Text>
                       </View>
                     )}
+                    {isOfferLive(course) && (
+                      <View style={styles.offerBadgeSlot}>
+                        <OfferBadge course={course} />
+                      </View>
+                    )}
                     
                     <View style={styles.courseContent}>
                       <Text style={styles.courseTitle} numberOfLines={2}>{course.name}</Text>
@@ -511,12 +520,16 @@ export default function CoursesScreen() {
                         </View>
                       )}
                       
-                      <View style={styles.coursePriceRow}>
-                        <Text style={styles.coursePrice}>{formatPrice(course.price_inr)}</Text>
-                        {!!course.original_price_inr && course.original_price_inr > (course.price_inr || 0) && (
-                          <Text style={styles.originalPrice}>{formatPrice(course.original_price_inr)}</Text>
-                        )}
-                      </View>
+                      {isOfferLive(course) ? (
+                        <OfferPriceBlock course={course} price={course.price_inr} originalPrice={course.original_price_inr} size="md" />
+                      ) : (
+                        <View style={styles.coursePriceRow}>
+                          <Text style={styles.coursePrice}>{formatPrice(course.price_inr)}</Text>
+                          {!!course.original_price_inr && course.original_price_inr > (course.price_inr || 0) && (
+                            <Text style={styles.originalPrice}>{formatPrice(course.original_price_inr)}</Text>
+                          )}
+                        </View>
+                      )}
                       
                       {course.is_coming_soon ? (
                         <View style={styles.comingSoonBadge}>
@@ -542,6 +555,7 @@ export default function CoursesScreen() {
 }
 
 const styles = StyleSheet.create({
+  offerBadgeSlot: { position: 'absolute', top: 10, left: 10, zIndex: 2 },
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
