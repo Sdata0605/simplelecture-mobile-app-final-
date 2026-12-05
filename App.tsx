@@ -43,6 +43,7 @@ import { AskAIHost } from './src/components/askAssistant/AskAIHost';
 import ReminderNotificationBridge from './src/components/reminders/ReminderNotificationBridge';
 import { FEATURES, isCallRemindersEnabled } from './src/constants/featureFlags';
 import AppErrorBoundary from './src/components/AppErrorBoundary';
+import AppUpdateSheet from './src/components/AppUpdateSheet';
 
 Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
@@ -265,6 +266,7 @@ export default function App() {
                 <GlobalAIButton />
               </SidebarProvider>
               <AskAIHost />
+              <AppUpdateSheet />
             </CartProvider>
           </AuthProvider>
         </QueryClientProvider>

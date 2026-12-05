@@ -17,6 +17,7 @@ import {
   type SubjectCourseRow,
 } from '../../services/askAIStore';
 import { AskAIAssistant } from './AskAIAssistant';
+import KeepScreenAwake from '../KeepScreenAwake';
 
 export function AskAIHost() {
   const request = useAskAIRequest();
@@ -82,20 +83,24 @@ function AskAIScreen({ request }: { request: AskAIRequest }) {
   }, []);
 
   return (
-    <AskAIAssistant
-      trigger="ask"
-      onClose={closeAskAI}
-      subject={choice?.kind === 'subject' ? choice.subject : null}
-      topicTitle={request.topicTitle}
-      choices={{
-        subjects,
-        failed: isError && !subjects,
-        courses,
-        unknown: choice?.kind === 'pick' ? choice.unknown : null,
-        onRetry: () => void refetch(),
-      }}
-      onOpenSettings={() => goTo('AITeacherSettings', { fromAskAI: true })}
-    />
+    <>
+      {/* The AI teacher is on screen (voice or chat, answers and slides): keep the display awake. */}
+      <KeepScreenAwake />
+      <AskAIAssistant
+        trigger="ask"
+        onClose={closeAskAI}
+        subject={choice?.kind === 'subject' ? choice.subject : null}
+        topicTitle={request.topicTitle}
+        choices={{
+          subjects,
+          failed: isError && !subjects,
+          courses,
+          unknown: choice?.kind === 'pick' ? choice.unknown : null,
+          onRetry: () => void refetch(),
+        }}
+        onOpenSettings={() => goTo('AITeacherSettings', { fromAskAI: true })}
+      />
+    </>
   );
 }
 

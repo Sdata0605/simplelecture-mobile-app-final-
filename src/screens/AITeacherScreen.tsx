@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useSecureScreen } from '../hooks/useSecureScreen';
+import KeepScreenAwake from '../components/KeepScreenAwake';
 import {
   View,
   Text,
@@ -81,6 +83,7 @@ const DEFAULT_FALLBACK_SUBJECTS: TeacherSubject[] = [
 ];
 
 export default function AITeacherScreen() {
+  useSecureScreen();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<AITeacherRouteProp>();
@@ -891,6 +894,8 @@ export default function AITeacherScreen() {
       style={[styles.container, { paddingTop: insets.top }]}
       iosKeyboardVerticalOffset={insets.top}
     >
+      {/* The screen must not sleep while a live AI teacher session is connecting or running. */}
+      {(liveStatus === 'connecting' || liveStatus === 'live') && <KeepScreenAwake />}
       {/* Top App Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>

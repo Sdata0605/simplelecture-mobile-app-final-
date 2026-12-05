@@ -61,6 +61,7 @@ import MathText, { containsLatex } from '../components/MathText';
 import RichTipText from '../components/RichTipText';
 import { KeyboardShiftView } from '../components/keyboard/keyboardStick';
 import KeepScreenAwake from '../components/KeepScreenAwake';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import { stripEmbeddedOptions } from '../utils/questionText';
 import PYQTab from '../components/PYQTab';
 import DoubtsTab from '../components/DoubtsTab';
@@ -507,6 +508,8 @@ const sanitizeLatexForInput = (raw: string): string => {
 };
 
 export default function TopicDetailsScreen() {
+  // Lecture screen: no screenshots or screen recording while the lecture is open.
+  useSecureScreen();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<RouteProp<RootStackParamList, 'TopicDetails'>>();
   const { topicId, subjectId, subjectName, openAITab, openTab, chapterNumber, topicNumber, topicTitle, chapterId: routeChapterId, isPreview, courseId: previewCourseId, courseName: previewCourseName, previewAiLimit = 3, previewDoubtsLimit = 3 } = route.params || {};
@@ -7417,7 +7420,9 @@ export default function TopicDetailsScreen() {
 
   return (
     <View style={styles.container}>
-      {isPlaying && <KeepScreenAwake />}
+      {/* Stay awake while a lecture video plays, while the AI slide presentation plays, and while it is
+          open on the AI tab (the student is reading or listening to it, even when paused). */}
+      {(isPlaying || isVideoPlaying || (activeTab === 'ai' && !!aiResponse)) && <KeepScreenAwake />}
       <LinearGradient
         colors={[colors.primary, '#4ADE80']}
         start={{ x: 0, y: 0 }}
