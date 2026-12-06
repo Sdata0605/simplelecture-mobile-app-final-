@@ -1,6 +1,7 @@
 // Bottom sheet shown when a newer Android build has been published in app_releases. "Update now" opens the Play
-// Store listing. Optional updates can be closed (and stay closed for that version); mandatory updates cannot.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// Store listing. The sheet is shown once every time the app is opened. Closing it (Later, outside tap, back button)
+// hides it until the next app open; nothing is saved. Mandatory updates cannot be closed.
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, AppStateStatus, Linking, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fontSize, spacing, borderRadius } from '../constants/theme';
@@ -8,42 +9,35 @@ import {
   AppRelease,
   PLAY_STORE_MARKET_URL,
   PLAY_STORE_URL,
-  dismissRelease,
   fetchLatestAndroidRelease,
   getInstalledVersionCode,
-  shouldShowRelease,
+  isNewerThanInstalled,
 } from '../services/appUpdate';
 
-// Re-check at most this often when the app comes back to the foreground.
-const RECHECK_MS = 10 * 60 * 1000;
+// One successful check per app open (process start). Cleared only when the app is killed and reopened.
+let checkedThisLaunch = false;
 
 export default function AppUpdateSheet() {
   const [release, setRelease] = useState<AppRelease | null>(null);
-  const lastCheckRef = useRef(0);
-  const inFlightRef = useRef(false);
 
   const check = useCallback(async () => {
-    if (Platform.OS !== 'android') return;
+    if (checkedThisLaunch || Platform.OS !== 'android') return;
     const installed = getInstalledVersionCode();
-    if (!installed || inFlightRef.current) return;
-    inFlightRef.current = true;
-    lastCheckRef.current = Date.now();
+    if (!installed) return;
     try {
       const latest = await fetchLatestAndroidRelease();
-      if (latest && (await shouldShowRelease(latest, installed))) {
-        setRelease(latest);
-      }
+      checkedThisLaunch = true;
+      if (latest && isNewerThanInstalled(latest, installed)) setRelease(latest);
     } catch {
-      // Offline, slow, or the table does not exist yet: stay silent.
-    } finally {
-      inFlightRef.current = false;
+      // Offline, slow, or the table does not exist yet: stay silent. A later foreground event retries.
     }
   }, []);
 
   useEffect(() => {
     void check();
+    // If the first check failed (e.g. offline), try again when the app comes to the foreground.
     const subscription = AppState.addEventListener('change', (state: AppStateStatus) => {
-      if (state === 'active' && Date.now() - lastCheckRef.current > RECHECK_MS) void check();
+      if (state === 'active') void check();
     });
     return () => subscription.remove();
   }, [check]);
@@ -54,7 +48,6 @@ export default function AppUpdateSheet() {
 
   const close = () => {
     if (mandatory) return;
-    void dismissRelease(release.version_code);
     setRelease(null);
   };
 

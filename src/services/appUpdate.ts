@@ -2,15 +2,12 @@
 // supabase-migrations/app_releases.sql): publishing an update = inserting one row there after the new build is live
 // on Google Play. Every failure is silent: no table, offline, or a slow server must never block the app.
 import Constants from 'expo-constants';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './supabase';
 import { fetchWithTimeout } from '../utils/fetchWithTimeout';
 
 export const ANDROID_PACKAGE = 'com.edulearn.mobile';
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`;
 export const PLAY_STORE_MARKET_URL = `market://details?id=${ANDROID_PACKAGE}`;
-
-const DISMISSED_KEY = 'app_update_dismissed_version_code';
 
 export interface AppRelease {
   version_code: number;
@@ -41,26 +38,7 @@ export async function fetchLatestAndroidRelease(): Promise<AppRelease | null> {
   return rows[0] ?? null;
 }
 
-/** Whether a release should be shown: newer than the running build, and not already dismissed (optional only). */
-export async function shouldShowRelease(release: AppRelease, installedVersionCode: number): Promise<boolean> {
-  if (release.version_code <= installedVersionCode) return false;
-  if (release.is_mandatory) return true;
-  return (await getDismissedVersionCode()) < release.version_code;
-}
-
-export async function getDismissedVersionCode(): Promise<number> {
-  try {
-    return Number((await AsyncStorage.getItem(DISMISSED_KEY)) ?? 0) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-/** Remember that the student closed the sheet for this version, so it stays closed until a newer one is published. */
-export async function dismissRelease(versionCode: number): Promise<void> {
-  try {
-    await AsyncStorage.setItem(DISMISSED_KEY, String(versionCode));
-  } catch {
-    // Not persisted: the sheet may show again next launch. Acceptable.
-  }
+/** Whether a release is newer than the running build. Nothing is remembered between launches: the sheet shows on every app open. */
+export function isNewerThanInstalled(release: AppRelease, installedVersionCode: number): boolean {
+  return release.version_code > installedVersionCode;
 }
