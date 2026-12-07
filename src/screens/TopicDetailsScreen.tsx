@@ -37,6 +37,7 @@ import * as Speech from 'expo-speech';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureGalleryAccess } from '../utils/mediaLibraryAccess';
 import { Buffer } from 'buffer';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -4419,8 +4420,8 @@ export default function TopicDetailsScreen() {
             }));
           }
         } else {
-          const libPerm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-          if (!libPerm.granted) {
+          const libGranted = await ensureGalleryAccess();
+          if (!libGranted) {
             Alert.alert('Permission Required', 'Please allow access to your photos to upload an answer image.');
             return;
           }

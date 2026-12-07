@@ -17,6 +17,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureGalleryAccess } from '../utils/mediaLibraryAccess';
 import { colors, spacing, fontSize, borderRadius, fontFamily } from '../constants/theme';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import MathText from '../components/MathText';
@@ -168,11 +169,11 @@ export default function MyTestTakeScreen() {
 
   const pickImage = async (questionId: string) => {
     const choose = (source: 'camera' | 'library') => async () => {
-      const perm =
+      const granted =
         source === 'camera'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
+          ? (await ImagePicker.requestCameraPermissionsAsync()).granted
+          : await ensureGalleryAccess();
+      if (!granted) {
         Alert.alert('Permission Required', 'Please allow access to add an answer image.');
         return;
       }
